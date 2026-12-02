@@ -8,13 +8,12 @@ import { deleteSession, setSession } from "../_lib/session";
 const API_URL = "http://localhost:3001";
 
 export const loginAction = async (formData: FormData) => {
-  console.log("formData:", formData);
   try {
-    const response = await axios.get(
-      `${API_URL}/users?email=${formData.get("email")}&password=${formData.get(
-        "password"
-      )}`
-    );
+    const params = new URLSearchParams({
+      email: String(formData.get("email") ?? ""),
+      password: String(formData.get("password") ?? ""),
+    });
+    const response = await axios.get(`${API_URL}/users?${params}`);
 
     const user: UserType = response.data[0];
 
@@ -27,8 +26,6 @@ export const loginAction = async (formData: FormData) => {
 };
 
 export const registerAction = async (formData: FormData) => {
-  console.log("formData:", formData);
-
   try {
     const createResponse = await axios.post(`${API_URL}/users`, {
       name: formData.get("name"),

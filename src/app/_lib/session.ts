@@ -13,8 +13,12 @@ export const setSession = async (user: UserType) => {
 export const getSession = async (): Promise<UserType | null> => {
   const session = (await cookies()).get("session")?.value;
   if (!session) return null;
-  const user = JSON.parse(session) as UserType;
-  return user;
+  try {
+    const user = JSON.parse(session) as UserType;
+    return user?.id && user?.email && user?.name ? user : null;
+  } catch {
+    return null;
+  }
 };
 
 export const deleteSession = async () => {

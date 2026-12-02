@@ -1,12 +1,16 @@
 import ContactForm from "@/app/_components/ContactForm";
 import { updateContactAction } from "@/app/actions/contact";
 import { getContactById } from "@/app/api/contact";
+import { getSession } from "@/app/_lib/session";
+import { notFound } from "next/navigation";
 import React from "react";
 
 const EditPages = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
+  const user = await getSession();
+  if (!user) notFound();
   const contact = await getContactById(id);
-  console.log("the contact to edit is:", contact);
+  if (!contact || contact.userId !== user.id) notFound();
 
   return (
     <div className="max-w-md mx-auto p-6 bg-white rounded-lg shadows-md">

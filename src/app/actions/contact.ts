@@ -1,8 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createContact, deleteContact, updateContact } from "../api/contact";
-import { error } from "console";
+import { createContact, deleteContact, getContactById, updateContact } from "../api/contact";
 import { getSession } from "../_lib/session";
 import { ContactType } from "../_types/contact";
 
@@ -14,6 +13,7 @@ export const createContactAction = async (
     return { error: " name is missing" };
   }
   const user = await getSession();
+  if (!user) return { error: "You must be logged in" };
 
   const newContact: ContactType = {
     name: formData.get("name") as string,
@@ -36,13 +36,17 @@ export const updateContactAction = async (
 ) => {
   const id = formData.get("id") as string;
   const user = await getSession();
+  if (!user || !id) return { error: "You must be logged in" };
 
-  const updatedContact: ContactType = {
-    name: formData.get("name") as string,
-    email: formData.get("email") as string,
-    userId: user?.id,
-  };
   try {
+    const existingContact = await getContactById(id);
+    if (existingContact.userId !== user.id) return { error: "Contact not found" };
+
+    const updatedContact: ContactType = {
+      name: formData.get("name") as string,
+      email: formData.get("email") as string,
+      userId: user.id,
+    };
     await updateContact(id, updatedContact);
     revalidatePath("/contact");
     return { success: true };
@@ -57,8 +61,12 @@ export const deleteContactAction = async (
   formData: FormData
 ) => {
   const id = formData.get("id") as string;
+  const user = await getSession();
+  if (!user || !id) return { error: "You must be logged in" };
 
   try {
+    const existingContact = await getContactById(id);
+    if (existingContact.userId !== user.id) return { error: "Contact not found" };
     await deleteContact(id);
     revalidatePath("/contact");
     return { success: true };
